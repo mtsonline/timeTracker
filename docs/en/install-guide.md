@@ -6,9 +6,11 @@ folder as the script**. If you use several computers, put that folder into a syn
 
 ```
 Nextcloud/TimeTracking/
-├── zeiterfassung.ps1          (Windows)
-├── start-zeiterfassung.cmd    (Windows)
+├── zeiterfassung.ps1          (Windows, PowerShell)
+├── start-zeiterfassung.cmd    (Windows, PowerShell)
+├── Zeiterfassung.exe          (Windows, C# variant – alternative to the script)
 ├── zeiterfassung.py           (Linux)
+├── zeiterfassung_tui.py       (Linux, terminal)
 └── install.sh                 (Linux)
 ```
 
@@ -33,6 +35,26 @@ For troubleshooting, run the script directly in a PowerShell console – it then
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\zeiterfassung.ps1
 ```
+
+## Windows – C# variant
+
+The same functions as a stand-alone program with a window, menu bar and tray icon – designed for
+keyboard and screen reader use (NVDA, JAWS, Narrator).
+
+**Requirements:** Windows 10 or 11 (.NET Framework 4.8 and the C# compiler are included).
+
+1. Copy the folder `windows-csharp` and run `build.cmd` in it (double-click). It creates
+   `Zeiterfassung.exe`; compiler messages are written to `build.log`.
+2. Copy `Zeiterfassung.exe` into the data folder and start it.
+3. **Autostart:** `Win+R` → `shell:startup` → create a shortcut to `Zeiterfassung.exe`; with
+   ` --hidden` appended to the target it starts without a window in the notification area.
+
+System-wide hotkeys: **Ctrl+Alt+Z** opens and closes the window, **Ctrl+Alt+A** logs a task.
+Therefore do not run the PowerShell and the C# variant at the same time.
+
+Optional for direct NVDA announcements: put `nvdaControllerClient64.dll` next to `Zeiterfassung.exe`.
+`Zeiterfassung.exe --data-dir <folder>` selects another data folder.
+Details (German): [windows-csharp/LIESMICH.md](../../windows-csharp/LIESMICH.md).
 
 ## Linux (Debian / Ubuntu)
 
@@ -66,6 +88,19 @@ enable the extension in the *Extensions* app. Ubuntu ships it already.
 Programs cannot register global hotkeys themselves under Wayland, so the desktop's shortcut
 settings are used.
 
+### Text interface for the terminal (TUI)
+
+For machines without a desktop, for SSH sessions, or if you simply prefer the console:
+
+```sh
+python3 zeiterfassung_tui.py
+```
+
+`zeiterfassung_tui.py` must be in the same folder as `zeiterfassung.py`. **Nothing needs to be
+installed** – Python 3 with the standard `curses` module is enough (present on Debian/Ubuntu);
+`install.sh` is not required for it. `--data-dir <folder>` selects another data folder;
+`python3 zeiterfassung.py --tui` starts the same interface.
+
 ### Command line
 
 | Call | Function |
@@ -74,6 +109,7 @@ settings are used.
 | `--menu` | menu as a keyboard dialog |
 | `--add-task`, `--report`, `--add-todo`, `--todos`, `--todo-report`, `--export`, `--settings` | run a single function |
 | `--no-tray` | no tray icon, menu dialog only |
+| `--tui` | text interface in the terminal (same as `zeiterfassung_tui.py`) |
 | `--data-dir <folder>` | other data folder (default: folder of the script; or environment variable `ZEITERFASSUNG_DIR`) |
 
 Troubleshooting: `ZEITERFASSUNG_DEBUG=1 python3 zeiterfassung.py`

@@ -25,6 +25,60 @@ In allen Listen: **↑/↓** wählen, **Enter** oder **→** bestätigen, **Esc*
 Buchstaben tippen springt zum Eintrag. In Report-Fenstern aktualisiert **F5**.
 In Eingabefeldern wirkt **←** nur als „zurück“, solange das Feld leer ist.
 
+## Die Varianten im Vergleich
+
+Alle Varianten haben dieselben Funktionen und Menüpunkte; dieses Handbuch gilt für alle. Unterschiede
+gibt es nur in der Form:
+
+| | Windows PowerShell | Windows C# | Linux Desktop | Linux Terminal |
+|---|---|---|---|---|
+| Hauptmenü | Kontextmenü am Symbol im Infobereich | Fenster mit Startseite, Menüleiste und Infobereich | Menü am Symbol im Panel | Liste im Terminal |
+| Strg+Alt+Z | öffnet das Menü | öffnet/schließt das Fenster | öffnet das Menü (Desktop-Tastenkürzel) | – |
+| Rückmeldungen | Meldungsfenster | Statusleiste + Ansage für Screenreader | Meldungsfenster | Statuszeile |
+| Reports | eigenes Fenster | Ansicht im Hauptfenster | eigenes Fenster | Ansicht zum Blättern |
+
+### Windows C#: Fenster und Screenreader
+
+Die Startseite zeigt die Funktionen als Liste. **Eingabe/→** führt aus, **←** öffnet das Hauptmenü,
+**Escape** schließt das Fenster (das Programm läuft im Infobereich weiter). Zusätzliche Tasten:
+**Strg+N** Task, **Strg+T** Todo, **Strg+L** Todos anzeigen, **Strg+R** Task-Report, **Strg+E** Export,
+**F2** heutige Arbeitszeit ansagen, **F1** Tasten der Ansicht. Jede Rückmeldung steht in der
+Statusleiste und wird über NVDA, JAWS oder UI Automation angesagt (abschaltbar: Extras → Ansagen).
+Im Report bewegen die Pfeiltasten die Schreibmarke zum Lesen; ← geht dort nur am Textanfang zurück.
+Vollständige Tastenliste: [windows-csharp/LIESMICH.md](../../windows-csharp/LIESMICH.md).
+
+### Linux Terminal (TUI)
+
+```
+ Arbeitszeit                                              Heute 45 min (0:45)
+ Dauer eintragen – backup
+
+ Dauer (Minuten):   45
+ Woche:            < KW 48 / 2026   (2026-11-23 .. 2026-11-29) >
+ Tag:              < Montag, 2026-11-23 >
+ Uhrzeit (HH:MM):   07:45
+ Ticket:            T-1
+
+ Tab/↑↓ Feld wechseln · ←/→ Auswahl ändern · Leertaste Liste · Enter speichern · Esc abbrechen
+```
+
+Die oberste Zeile zeigt die heutige Arbeitszeit, die unterste immer die gerade gültigen Tasten,
+darüber steht die letzte Rückmeldung.
+
+| Wo | Tasten |
+|---|---|
+| Listen und Menüs | ↑/↓, Bild↑/↓, Pos1/Ende wählen · Enter/→ weiter · Esc/← zurück · Buchstaben springen zum Eintrag |
+| Eingabezeile | Enter übernimmt · Esc bricht ab · Strg+U leert die Zeile |
+| Formular (Dauer, Einstellungen) | Tab oder ↑/↓ wechselt das Feld · ←/→ ändert eine Auswahl · Leertaste zeigt sie als Liste · Enter speichert |
+| Mehrzeiliger Text (Todo-Beschreibung) | Enter = neue Zeile · F2 oder Strg+S speichert · Esc bricht ab |
+| Report | ↑/↓, Bild↑/↓ blättern · →/← seitlich · F5 aktualisiert · Esc zurück |
+| Spalten Worklog | Leertaste an/ab · `-`/`+` verschieben · F2 Überschrift · Einfg eigenes Feld · Entf Feld löschen · F8 Standard · Enter speichert |
+| Spalten Todo-Report | Einfg hinzufügen · Entf entfernen · `-`/`+` verschieben · F2 Format · F8 Standard · Enter speichert |
+
+Die Schreibmarke steht immer auf dem gewählten Eintrag bzw. im aktiven Feld, damit Braillezeilen
+und Screenreader im Terminal folgen können. Unter „Einstellungen“ gibt es drei Punkte: Name,
+Export-Pfad und Sprache · Spalten Worklog · Spalten Todo-Report.
+
 ## Grundbegriffe
 
 - **Kategorie** – z. B. ein Projekt oder IT-Service (CSV-Spalte „Projekt oder IT-Service“)

@@ -18,3 +18,8 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Build-Ergebnisse der C#-Variante
+windows-csharp/Zeiterfassung.exe
+windows-csharp/build.log
+*.exe

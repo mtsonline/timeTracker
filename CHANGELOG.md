@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.0 – 2026-12-02
+- New: **C# variant for Windows** (`windows-csharp/`): same functions and file formats, built like
+  Tappy/Feedy (Windows Forms, .NET Framework 4.8, C# 5, no third-party libraries, `build.cmd` uses
+  the compiler included in Windows); one window with home page, menu bar, tray icon, global hotkeys,
+  status bar and screen reader announcements (NVDA, JAWS, UI Automation)
+- New: **text interface for the Linux terminal** (`linux/zeiterfassung_tui.py`, Python curses, no
+  extra packages): menus, forms, reports, todos, settings and column configuration by keyboard;
+  also via `zeiterfassung.py --tui`
+- Translations are maintained in one place (`linux/zeiterfassung.py`); `tools/sync_strings.py`
+  generates them for the PowerShell and the C# variant
+- PowerShell and Linux desktop variant: no functional changes
+
 ## 2.5.2 – 2026-11-23
 - Menu reordered like the todo group: Add task, Remove task, Task report (renamed from “Report”);
   groups separated by lines; “Add task” is preselected when the menu opens

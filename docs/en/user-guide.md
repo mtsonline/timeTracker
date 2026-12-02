@@ -25,6 +25,60 @@ In all lists: **↑/↓** select, **Enter** or **→** confirm, **Esc** or **←
 jumps to an entry. **F5** refreshes report windows. In input fields **←** only means “back” while
 the field is empty.
 
+## The variants compared
+
+All variants have the same functions and menu items; this guide applies to all of them. They only
+differ in form:
+
+| | Windows PowerShell | Windows C# | Linux desktop | Linux terminal |
+|---|---|---|---|---|
+| Main menu | context menu at the tray icon | window with home page, menu bar and tray icon | menu at the panel icon | list in the terminal |
+| Ctrl+Alt+Z | opens the menu | opens/closes the window | opens the menu (desktop shortcut) | – |
+| Feedback | message boxes | status bar + screen reader announcement | message boxes | status line |
+| Reports | separate window | view inside the main window | separate window | scrollable view |
+
+### Windows C#: window and screen readers
+
+The home page lists the functions. **Enter/→** runs an item, **←** opens the main menu, **Escape**
+closes the window (the program keeps running in the notification area). Additional keys: **Ctrl+N**
+task, **Ctrl+T** todo, **Ctrl+L** show todos, **Ctrl+R** task report, **Ctrl+E** export, **F2**
+announce today's work time, **F1** keys of the current view. Every message is shown in the status bar
+and announced via NVDA, JAWS or UI Automation (switch off: Extras → Screen reader announcements).
+In the report the arrow keys move the caret for reading; ← only goes back at the start of the text.
+Full key list (German): [windows-csharp/LIESMICH.md](../../windows-csharp/LIESMICH.md).
+
+### Linux terminal (TUI)
+
+```
+ Work time                                                Today 45 min (0:45)
+ Enter duration – backup
+
+ Duration (minutes): 45
+ Week:              < CW 48 / 2026   (2026-11-23 .. 2026-11-29) >
+ Day:               < Monday, 2026-11-23 >
+ Time (HH:MM):       07:45
+ Ticket:             T-1
+
+ Tab/↑↓ change field · ←/→ change selection · Space list · Enter save · Esc cancel
+```
+
+The top line shows today's work time, the bottom line always lists the keys that are valid right
+now, and the last message is shown above it.
+
+| Where | Keys |
+|---|---|
+| Lists and menus | ↑/↓, PgUp/PgDn, Home/End select · Enter/→ next · Esc/← back · letters jump to an item |
+| Input line | Enter accepts · Esc cancels · Ctrl+U clears the line |
+| Form (duration, settings) | Tab or ↑/↓ changes the field · ←/→ changes a selection · Space shows it as a list · Enter saves |
+| Multi-line text (todo description) | Enter = new line · F2 or Ctrl+S saves · Esc cancels |
+| Report | ↑/↓, PgUp/PgDn scroll · →/← sideways · F5 refreshes · Esc back |
+| Worklog columns | Space on/off · `-`/`+` move · F2 header · Ins custom field · Del delete field · F8 default · Enter saves |
+| Todo report columns | Ins add · Del remove · `-`/`+` move · F2 format · F8 default · Enter saves |
+
+The cursor always sits on the selected item or in the active field so that braille displays and
+terminal screen readers can follow. “Settings” offers three items: name, export path and language ·
+worklog columns · todo report columns.
+
 ## Concepts
 
 - **Category** – e.g. a project or IT service (CSV column “Projekt oder IT-Service”)

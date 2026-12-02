@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timeTracker - zeiterfassung.py (Linux, Python 3 + GTK 3)            Version 2.5.2
+timeTracker - zeiterfassung.py (Linux, Python 3 + GTK 3)            Version 2.6.0
 
 Arbeitszeit- und Todo-Verwaltung als Tray-Anwendung. Gleiche Datendateien und Formate
 wie windows/zeiterfassung.ps1, damit beide Varianten parallel auf demselben
@@ -16,6 +16,13 @@ Einstellungen (lokal pro Rechner): ~/.config/zeiterfassung/settings.json
 
 Abhängigkeiten (Debian/Ubuntu):
   sudo apt install python3 python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1
+
+Aufruf:
+  zeiterfassung.py                 Tray-Symbol starten
+  zeiterfassung.py --menu          Menü als Tastatur-Dialog (für ein Tastenkürzel)
+  zeiterfassung.py --add-task      direkt "Task hinzufügen"; ebenso --report --add-todo --todos
+                                   --todo-report --export --settings --no-tray
+  zeiterfassung.py --tui           Textoberfläche im Terminal (zeiterfassung_tui.py, ohne GTK)
 
 Lizenz: MIT (siehe LICENSE)
 """
@@ -32,7 +39,7 @@ import sys
 import time
 import uuid
 
-VERSION = "2.5.2"
+VERSION = "2.6.0"
 
 # -----------------------------------------------------------------------------
 # Pfade
@@ -153,6 +160,59 @@ STRINGS = {
         "columns.addCustom": "Eigenes Feld…", "columns.removeCustom": "Feld löschen",
         "columns.onlyCustom": "Nur eigene Felder können gelöscht werden – Standardspalten bitte abwählen.",
         "columns.colActive": "Aktiv", "columns.colField": "Spalte", "columns.colHeader": "Überschrift in der CSV",
+        "status.booked": "Eintrag gespeichert: {0}, {1} min am {2}. {3}.",
+        "status.taskRemoved": "Task entfernt: {0}.", "status.catAdded": "Gespeichert: {0} -> {1}.",
+        "status.catRemoved": "Kategorie entfernt: {0}.", "status.subRemoved": "Unterkategorie entfernt: {0} (aus {1}).",
+        "status.exported": "{0} Dateien exportiert nach {1}.", "status.settingsSaved": "Einstellungen gespeichert.",
+        "status.columnsSaved": "Spalten gespeichert.", "status.refreshed": "Neu eingelesen. {0}.",
+        "cs.home.title": "Startseite",
+        "cs.home.desc": "Eingabetaste führt den Eintrag aus. Pfeil links öffnet das Hauptmenü. F1 nennt alle Tasten.",
+        "cs.select.desc": "Eingabetaste oder Pfeil rechts wählt aus. Escape oder Pfeil links geht zurück.",
+        "cs.combo.desc": "Auswahlliste. Mit den Pfeiltasten auf und ab wählen.",
+        "cs.textarea.desc": "Mehrzeiliges Feld. Tabulator verlässt das Feld, Strg+Eingabe speichert.",
+        "cs.textarea.desc2": "Mehrzeiliges Feld. Tabulator verlässt das Feld. Änderungen werden beim Schließen gespeichert.",
+        "cs.todos.desc": "Eingabetaste öffnet das Todo. Escape geht zurück. F1 nennt alle Tasten.",
+        "cs.detail.infoLabel": "Angaben zum Todo:", "cs.detail.descLabel": "&Beschreibung:", "cs.detail.scopeLabel": "&Zielgruppe:",
+        "cs.columns.listLabel": "Spalten:",
+        "cs.columns.listDesc": "Leertaste wählt eine Spalte an oder ab. Alt+Pfeil auf oder ab verschiebt sie. F2 ändert die Überschrift. Einfg legt ein eigenes Feld an, Entf löscht ein eigenes Feld.",
+        "cs.columns.todoDesc": "Alt+Pfeil auf oder ab verschiebt die Spalte. F2 ändert das Format. Einfg fügt eine Spalte hinzu, Entf entfernt sie.",
+        "cs.columns.row": "{0} – Überschrift: {1}", "cs.columns.todoRow": "{0} – Format: {1}",
+        "cs.columns.keys": "Tasten in der Liste: Alt+Pfeil auf/ab verschieben, F2 bearbeiten, Einfg hinzufügen, Entf entfernen.",
+        "cs.menu.bar": "Menüleiste", "cs.menu.main": "Hauptmenü", "cs.status.name": "Statusleiste",
+        "cs.menu.file": "&Datei", "cs.menu.tasks": "&Tasks", "cs.menu.cats": "&Kategorien", "cs.menu.todos": "T&odos",
+        "cs.menu.extras": "E&xtras", "cs.menu.help": "&Hilfe",
+        "cs.menu.dataFolder": "Datenordner anzeigen", "cs.menu.hide": "Fenster schließen", "cs.menu.open": "Fenster öffnen",
+        "cs.menu.refresh": "Neu einlesen", "cs.menu.announce": "Ansagen für Screenreader",
+        "cs.menu.keys": "Tastenkürzel anzeigen", "cs.menu.today": "Heutige Arbeitszeit ansagen", "cs.menu.about": "Über Zeiterfassung",
+        "cs.key.addTask": "Strg+N", "cs.key.addTodo": "Strg+T", "cs.key.todos": "Strg+L", "cs.key.report": "Strg+R",
+        "cs.key.export": "Strg+E", "cs.key.window": "Strg+Alt+Z",
+        "cs.report.title": "Task-Report – KW {0}: {1} ({2} .. {3})",
+        "cs.status.ready": "Bereit. {0}.",
+        "cs.status.hotkeyTaken": "Ein globales Tastenkürzel (Strg+Alt+Z oder Strg+Alt+A) ist bereits von einem anderen Programm belegt.",
+        "cs.status.announceOn": "Ansagen eingeschaltet.", "cs.status.announceOff": "Ansagen ausgeschaltet.",
+        "cs.alreadyRunning": "Die Zeiterfassung läuft bereits. Sie finden sie im Infobereich neben der Uhr (Strg+Alt+Z öffnet das Fenster).",
+        "cs.dataDirError": "Der Datenordner konnte nicht angelegt werden:\n{0}",
+        "cs.about": "Zeiterfassung (timeTracker) {0}\n\nDatenordner:\n{1}\n\nEinstellungen dieses Computers:\n{2}",
+        "cs.help.title": "Zeiterfassung – Tastenkürzel",
+        "cs.help.home": "Startseite\n\nEingabe oder Pfeil rechts: Eintrag ausführen\nPfeil links: Hauptmenü öffnen\nKontexttaste oder Umschalt+F10: Hauptmenü am Eintrag\nEscape: Fenster schließen (das Programm läuft im Infobereich weiter)",
+        "cs.help.report": "Report\n\nPfeiltasten, Bild auf/ab, Strg+Pos1/Ende: im Text lesen\nStrg+A: alles markieren, Strg+C: kopieren\nF5: neu einlesen\nEscape (oder Pfeil links am Textanfang): zurück zur Startseite",
+        "cs.help.todos": "Todos\n\nEingabe oder Pfeil rechts: Todo öffnen (Beschreibung ändern, verschieben, als erledigt verbuchen)\nEinfg: Todo hinzufügen\nF5: neu einlesen\nEscape oder Pfeil links: zurück zur Startseite",
+        "cs.help.common": "Überall:\nStrg+N oder Einfg: Task hinzufügen\nStrg+T: Todo hinzufügen\nStrg+L: Todos anzeigen\nStrg+R: Task-Report\nStrg+E: Reports exportieren\nF2: heutige Arbeitszeit ansagen\nF5: neu einlesen\nAlt oder F10: Menüleiste\nF1: diese Hilfe\n\nIn Listen und Menüs: Pfeil rechts oder Eingabe geht vor, Pfeil links oder Escape geht zurück.\nDauer eintragen: Minuten tippen und Eingabe; mit Tabulator zu Woche, Tag, Uhrzeit und eigenen Feldern.\n\nVon überall: Strg+Alt+Z öffnet und schließt das Fenster, Strg+Alt+A trägt einen Task ein.\nDie Statusleiste nennt die letzte Rückmeldung (in NVDA: NVDA+Ende).",
+        "tui.hint.main": "↑↓ wählen · Enter/→ öffnen · Buchstaben springen zum Eintrag · Esc beenden",
+        "tui.hint.menu": "↑↓ wählen · Enter/→ weiter · Esc/← zurück · Buchstaben springen zum Eintrag",
+        "tui.hint.input": "Enter übernehmen · Esc abbrechen",
+        "tui.hint.textarea": "F2 oder Strg+S speichern · Esc abbrechen",
+        "tui.hint.form": "Tab/↑↓ Feld wechseln · ←/→ Auswahl ändern · Leertaste Liste · Enter speichern · Esc abbrechen",
+        "tui.hint.text": "↑↓ Bild↑↓ blättern · → ← seitlich · F5 aktualisieren · Esc zurück",
+        "tui.hint.todos": "↑↓ wählen · Enter/→ öffnen · F5 aktualisieren · Esc/← zurück",
+        "tui.hint.colsWl": "Leertaste an/ab · - + verschieben · F2 Überschrift · Einfg eigenes Feld · Entf Feld löschen · F8 Standard · Enter speichern · Esc abbrechen",
+        "tui.hint.colsTodo": "Einfg hinzufügen · Entf entfernen · - + verschieben · F2 Format · F8 Standard · Enter speichern · Esc abbrechen",
+        "tui.hint.message": "Enter weiter", "tui.hint.confirm": "J = Ja · N = Nein · ←/→ wählen · Enter bestätigen",
+        "tui.yes": "Ja", "tui.no": "Nein", "tui.yesKeys": "jy",
+        "tui.settings.general": "Name, Export-Pfad und Sprache…",
+        "tui.detail.edit": "Beschreibung bearbeiten", "tui.detail.desc": "Beschreibung:",
+        "tui.small": "Das Terminal ist zu klein (mindestens 40 x 10 Zeichen).",
+        "tui.noCurses": "Das Python-Modul curses fehlt oder das Terminal wird nicht unterstützt.",
         "weekdays": "Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag,Sonntag",
     },
     "en": {
@@ -239,6 +299,59 @@ STRINGS = {
         "columns.addCustom": "Custom field…", "columns.removeCustom": "Delete field",
         "columns.onlyCustom": "Only custom fields can be deleted – please uncheck standard columns instead.",
         "columns.colActive": "Active", "columns.colField": "Column", "columns.colHeader": "Header in the CSV",
+        "status.booked": "Entry saved: {0}, {1} min on {2}. {3}.",
+        "status.taskRemoved": "Task removed: {0}.", "status.catAdded": "Saved: {0} -> {1}.",
+        "status.catRemoved": "Category removed: {0}.", "status.subRemoved": "Subcategory removed: {0} (from {1}).",
+        "status.exported": "{0} files exported to {1}.", "status.settingsSaved": "Settings saved.",
+        "status.columnsSaved": "Columns saved.", "status.refreshed": "Reloaded. {0}.",
+        "cs.home.title": "Home",
+        "cs.home.desc": "Enter runs the item. Left arrow opens the main menu. F1 lists all keys.",
+        "cs.select.desc": "Enter or right arrow selects. Escape or left arrow goes back.",
+        "cs.combo.desc": "Selection list. Use the up and down arrow keys to choose.",
+        "cs.textarea.desc": "Multi-line field. Tab leaves the field, Ctrl+Enter saves.",
+        "cs.textarea.desc2": "Multi-line field. Tab leaves the field. Changes are saved when closing.",
+        "cs.todos.desc": "Enter opens the todo. Escape goes back. F1 lists all keys.",
+        "cs.detail.infoLabel": "Todo details:", "cs.detail.descLabel": "&Description:", "cs.detail.scopeLabel": "&Scope:",
+        "cs.columns.listLabel": "Columns:",
+        "cs.columns.listDesc": "Space checks or unchecks a column. Alt+up or down arrow moves it. F2 changes the header. Insert adds a custom field, Delete removes a custom field.",
+        "cs.columns.todoDesc": "Alt+up or down arrow moves the column. F2 changes the format. Insert adds a column, Delete removes it.",
+        "cs.columns.row": "{0} – header: {1}", "cs.columns.todoRow": "{0} – format: {1}",
+        "cs.columns.keys": "Keys in the list: Alt+up/down move, F2 edit, Insert add, Delete remove.",
+        "cs.menu.bar": "Menu bar", "cs.menu.main": "Main menu", "cs.status.name": "Status bar",
+        "cs.menu.file": "&File", "cs.menu.tasks": "&Tasks", "cs.menu.cats": "&Categories", "cs.menu.todos": "T&odos",
+        "cs.menu.extras": "E&xtras", "cs.menu.help": "&Help",
+        "cs.menu.dataFolder": "Show data folder", "cs.menu.hide": "Close window", "cs.menu.open": "Open window",
+        "cs.menu.refresh": "Reload", "cs.menu.announce": "Screen reader announcements",
+        "cs.menu.keys": "Show keyboard shortcuts", "cs.menu.today": "Announce today's work time", "cs.menu.about": "About",
+        "cs.key.addTask": "Ctrl+N", "cs.key.addTodo": "Ctrl+T", "cs.key.todos": "Ctrl+L", "cs.key.report": "Ctrl+R",
+        "cs.key.export": "Ctrl+E", "cs.key.window": "Ctrl+Alt+Z",
+        "cs.report.title": "Task report – CW {0}: {1} ({2} .. {3})",
+        "cs.status.ready": "Ready. {0}.",
+        "cs.status.hotkeyTaken": "A global hotkey (Ctrl+Alt+Z or Ctrl+Alt+A) is already used by another program.",
+        "cs.status.announceOn": "Announcements on.", "cs.status.announceOff": "Announcements off.",
+        "cs.alreadyRunning": "The time tracker is already running. You find it in the notification area next to the clock (Ctrl+Alt+Z opens the window).",
+        "cs.dataDirError": "The data folder could not be created:\n{0}",
+        "cs.about": "Zeiterfassung (timeTracker) {0}\n\nData folder:\n{1}\n\nSettings of this computer:\n{2}",
+        "cs.help.title": "Time tracker – keyboard shortcuts",
+        "cs.help.home": "Home\n\nEnter or right arrow: run the item\nLeft arrow: open the main menu\nMenu key or Shift+F10: main menu at the item\nEscape: close the window (the program keeps running in the notification area)",
+        "cs.help.report": "Report\n\nArrow keys, Page up/down, Ctrl+Home/End: read the text\nCtrl+A: select all, Ctrl+C: copy\nF5: reload\nEscape (or left arrow at the start of the text): back to the home page",
+        "cs.help.todos": "Todos\n\nEnter or right arrow: open the todo (edit description, move, mark as done)\nInsert: add todo\nF5: reload\nEscape or left arrow: back to the home page",
+        "cs.help.common": "Everywhere:\nCtrl+N or Insert: add task\nCtrl+T: add todo\nCtrl+L: show todos\nCtrl+R: task report\nCtrl+E: export reports\nF2: announce today's work time\nF5: reload\nAlt or F10: menu bar\nF1: this help\n\nIn lists and menus: right arrow or Enter goes forward, left arrow or Escape goes back.\nEntering a duration: type the minutes and press Enter; use Tab to reach week, day, time and custom fields.\n\nFrom anywhere: Ctrl+Alt+Z opens and closes the window, Ctrl+Alt+A logs a task.\nThe status bar shows the last message (in NVDA: NVDA+End).",
+        "tui.hint.main": "↑↓ select · Enter/→ open · letters jump to an item · Esc quit",
+        "tui.hint.menu": "↑↓ select · Enter/→ next · Esc/← back · letters jump to an item",
+        "tui.hint.input": "Enter accept · Esc cancel",
+        "tui.hint.textarea": "F2 or Ctrl+S save · Esc cancel",
+        "tui.hint.form": "Tab/↑↓ change field · ←/→ change selection · Space list · Enter save · Esc cancel",
+        "tui.hint.text": "↑↓ PgUp/PgDn scroll · → ← sideways · F5 refresh · Esc back",
+        "tui.hint.todos": "↑↓ select · Enter/→ open · F5 refresh · Esc/← back",
+        "tui.hint.colsWl": "Space on/off · - + move · F2 header · Ins custom field · Del delete field · F8 default · Enter save · Esc cancel",
+        "tui.hint.colsTodo": "Ins add · Del remove · - + move · F2 format · F8 default · Enter save · Esc cancel",
+        "tui.hint.message": "Enter continue", "tui.hint.confirm": "Y = yes · N = no · ←/→ select · Enter confirm",
+        "tui.yes": "Yes", "tui.no": "No", "tui.yesKeys": "yj",
+        "tui.settings.general": "Name, export path and language…",
+        "tui.detail.edit": "Edit description", "tui.detail.desc": "Description:",
+        "tui.small": "The terminal is too small (at least 40 x 10 characters).",
+        "tui.noCurses": "The Python module curses is missing or the terminal is not supported.",
         "weekdays": "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
     },
 }
@@ -2122,7 +2235,7 @@ def main(argv=None):
     p.add_argument("--data-dir", default=os.environ.get("ZEITERFASSUNG_DIR") or DATA_DIR,
                    help="Datenordner / data folder (default: folder of this script)")
     g = p.add_mutually_exclusive_group()
-    for opt in ("menu", "add-task", "report", "add-todo", "todos", "todo-report", "export", "settings", "no-tray"):
+    for opt in ("menu", "add-task", "report", "add-todo", "todos", "todo-report", "export", "settings", "no-tray", "tui"):
         g.add_argument("--" + opt, action="store_true")
     p.add_argument("--version", action="version", version=VERSION)
     a = p.parse_args(argv)
@@ -2135,6 +2248,12 @@ def main(argv=None):
             log("%d Worklog-Datei(en) repariert" % n)
     except (LoadError, SaveError) as e:
         log("Reparatur fehlgeschlagen: %s" % e)
+
+    if a.tui:
+        # Textoberfläche fürs Terminal (ohne GTK): zeiterfassung_tui.py im selben Ordner
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import zeiterfassung_tui
+        return zeiterfassung_tui.main(["--data-dir", a.data_dir])
 
     import_gtk()
     single = {"add_task": action_add_task, "report": action_report, "add_todo": action_add_todo,

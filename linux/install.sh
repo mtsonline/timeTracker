@@ -72,5 +72,6 @@ fi
 
 echo
 echo "Fertig. Starten mit:  /usr/bin/python3 \"$APP\" &"
+echo "Ohne Desktop (Terminal, SSH):  /usr/bin/python3 \"$APP_DIR/zeiterfassung_tui.py\""
 echo "(GNOME unter Debian: nach Installation der AppIndicator-Erweiterung einmal ab- und anmelden"
 echo " und die Erweiterung ggf. unter 'Erweiterungen' aktivieren.)"

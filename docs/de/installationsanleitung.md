@@ -6,9 +6,11 @@ Ordner (Nextcloud, Syncthing, OneDrive, Netzlaufwerk …) und kopiert beide Scri
 
 ```
 Nextcloud/Zeiterfassung/
-├── zeiterfassung.ps1          (Windows)
-├── start-zeiterfassung.cmd    (Windows)
+├── zeiterfassung.ps1          (Windows, PowerShell)
+├── start-zeiterfassung.cmd    (Windows, PowerShell)
+├── Zeiterfassung.exe          (Windows, C#-Variante – alternativ zum Script)
 ├── zeiterfassung.py           (Linux)
+├── zeiterfassung_tui.py       (Linux, Terminal)
 └── install.sh                 (Linux)
 ```
 
@@ -33,6 +35,26 @@ Zur Fehlersuche das Script direkt in einer PowerShell-Konsole starten – die Ko
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\zeiterfassung.ps1
 ```
+
+## Windows – C#-Variante
+
+Dieselben Funktionen als eigenständiges Programm mit Fenster, Menüleiste und Symbol im Infobereich –
+aufgebaut für die Bedienung per Tastatur und Screenreader (NVDA, JAWS, Windows-Sprachausgabe).
+
+**Voraussetzungen:** Windows 10 oder 11 (das .NET Framework 4.8 und der C#-Compiler sind enthalten).
+
+1. Den Ordner `windows-csharp` kopieren und darin `build.cmd` ausführen (Doppelklick). Es entsteht
+   `Zeiterfassung.exe`; die Meldungen des Compilers stehen in `build.log`.
+2. `Zeiterfassung.exe` in den Datenordner kopieren und starten.
+3. **Autostart:** `Win+R` → `shell:startup` → Verknüpfung auf `Zeiterfassung.exe` anlegen; mit dem
+   Zusatz ` --hidden` im Ziel startet das Programm ohne Fenster im Infobereich.
+
+Tastenkürzel (systemweit): **Strg+Alt+Z** öffnet und schließt das Fenster, **Strg+Alt+A** trägt
+einen Task ein. Die PowerShell- und die C#-Variante deshalb nicht gleichzeitig starten.
+
+Optional für direkte NVDA-Ansagen: `nvdaControllerClient64.dll` neben `Zeiterfassung.exe` legen.
+Mit `Zeiterfassung.exe --data-dir <Ordner>` kann ein anderer Datenordner angegeben werden.
+Einzelheiten: [windows-csharp/LIESMICH.md](../../windows-csharp/LIESMICH.md).
 
 ## Linux (Debian / Ubuntu)
 
@@ -66,6 +88,19 @@ anmelden und die Erweiterung in der App *Erweiterungen* aktivieren. Ubuntu bring
 Globale Tastenkürzel direkt aus einem Programm sind unter Wayland nicht möglich, deshalb
 laufen sie über die Tastenkürzel der Desktop-Umgebung.
 
+### Textoberfläche im Terminal (TUI)
+
+Für Rechner ohne Desktop, für SSH-Sitzungen oder wenn die Konsole einfach lieber ist:
+
+```sh
+python3 zeiterfassung_tui.py
+```
+
+`zeiterfassung_tui.py` muss im selben Ordner wie `zeiterfassung.py` liegen. Es wird **nichts
+installiert** – Python 3 mit dem Standardmodul `curses` genügt (bei Debian/Ubuntu vorhanden);
+`install.sh` ist dafür nicht nötig. `--data-dir <Ordner>` wählt einen anderen Datenordner;
+`python3 zeiterfassung.py --tui` startet dieselbe Oberfläche.
+
 ### Kommandozeile
 
 | Aufruf | Funktion |
@@ -74,6 +109,7 @@ laufen sie über die Tastenkürzel der Desktop-Umgebung.
 | `--menu` | Menü als Tastatur-Dialog |
 | `--add-task`, `--report`, `--add-todo`, `--todos`, `--todo-report`, `--export`, `--settings` | einzelne Funktion direkt |
 | `--no-tray` | ohne Tray-Symbol, nur Menü-Dialog |
+| `--tui` | Textoberfläche im Terminal (wie `zeiterfassung_tui.py`) |
 | `--data-dir <Ordner>` | anderer Datenordner (Standard: Ordner des Scripts; alternativ Umgebungsvariable `ZEITERFASSUNG_DIR`) |
 
 Fehlersuche: `ZEITERFASSUNG_DEBUG=1 python3 zeiterfassung.py`

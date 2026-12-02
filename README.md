@@ -1,9 +1,17 @@
 # timeTracker
 
-Lightweight **time and todo tracker** that lives in the system tray – for **Windows** (PowerShell)
-and **Linux** (Python 3 + GTK). Everything is stored in plain files (CSV and JSON), so the data
-folder can be synchronised between several computers with Nextcloud, Syncthing, a network share
-and the like. Both variants use exactly the same file formats and can be used side by side.
+Lightweight **time and todo tracker** – for **Windows** (PowerShell script or C# program) and
+**Linux** (graphical tray app or text interface for the terminal). Everything is stored in plain
+files (CSV and JSON), so the data folder can be synchronised between several computers with
+Nextcloud, Syncthing, a network share and the like. All four variants use exactly the same file
+formats and can be used side by side on the same data.
+
+| Variant | Folder | Technology |
+|---|---|---|
+| Windows, script | `windows/` | PowerShell 5.1+, Windows Forms, tray icon – nothing to build |
+| Windows, program | `windows-csharp/` | C# 5 / .NET Framework 4.8, one window + tray, built for screen readers (NVDA, JAWS, Narrator); built with the compiler included in Windows |
+| Linux, desktop | `linux/zeiterfassung.py` | Python 3 + GTK 3, tray icon |
+| Linux, terminal | `linux/zeiterfassung_tui.py` | Python 3 + curses (standard library) – works over SSH, no desktop needed |
 
 🇩🇪 [Deutsche Version](README.de.md)
 
@@ -31,11 +39,11 @@ and the like. Both variants use exactly the same file formats and can be used si
 
 ## Quick start
 
-| | Windows | Linux (Debian/Ubuntu) |
-|---|---|---|
-| Requirements | Windows 10/11, PowerShell 5.1 (built-in) | `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-ayatanaappindicator3-0.1` (installed by `install.sh`) |
-| Files | `windows/zeiterfassung.ps1`, `windows/start-zeiterfassung.cmd` | `linux/zeiterfassung.py`, `linux/install.sh` |
-| Start | double-click `start-zeiterfassung.cmd` | `sh install.sh`, then `python3 zeiterfassung.py &` |
+| | Windows (PowerShell) | Windows (C#) | Linux desktop | Linux terminal |
+|---|---|---|---|---|
+| Requirements | Windows 10/11 | Windows 10/11 (.NET Framework 4.8, built-in) | `python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-ayatanaappindicator3-0.1` (installed by `install.sh`) | `python3` only |
+| Files | `windows/zeiterfassung.ps1`, `start-zeiterfassung.cmd` | `windows-csharp/` → `build.cmd` creates `Zeiterfassung.exe` | `linux/zeiterfassung.py`, `install.sh` | `linux/zeiterfassung_tui.py` + `zeiterfassung.py` |
+| Start | double-click `start-zeiterfassung.cmd` | double-click `Zeiterfassung.exe` | `sh install.sh`, then `python3 zeiterfassung.py &` | `python3 zeiterfassung_tui.py` |
 
 Put the program files **into your data folder** (e.g. a Nextcloud folder) – the data is stored
 next to the script. Details: [Installation guide](docs/en/install-guide.md) ·
@@ -45,7 +53,7 @@ next to the script. Details: [Installation guide](docs/en/install-guide.md) ·
 
 ```
 <data folder>/
-├── zeiterfassung.ps1 / zeiterfassung.py
+├── zeiterfassung.ps1 / Zeiterfassung.exe / zeiterfassung.py / zeiterfassung_tui.py
 ├── categories.json      categories and subcategories
 ├── tasks.json           task catalogue per category::subcategory
 ├── todo.json            todos
