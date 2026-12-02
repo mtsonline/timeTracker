@@ -63,8 +63,8 @@ auf geht in die Vorwoche. Die Uhrzeit ist ein Eingabefeld (`HH:MM`).
 
 Ansagen: Rückmeldungen wie „Todo gespeichert“ werden etwa eine halbe Sekunde verzögert angesagt.
 So kommen sie nach der Fokus-Ansage, die der Screenreader beim Schließen eines Dialogs von sich aus
-macht, und werden nicht von ihr abgebrochen. Menüpunkte zum An- und Abschalten (Extras → Ansagen für
-Screenreader) melden ihren Zustand als „aktiviert“ bzw. „nicht aktiviert“.
+macht, und werden nicht von ihr abgebrochen. Der Menüpunkt unter Extras nennt seinen Zustand im
+Namen: „Ansagen für Screenreader: ein“ bzw. „… : aus“.
 
 Spalten-Dialoge: Leertaste wählt eine Spalte an oder ab, Alt+Pfeil auf/ab verschiebt sie, F2 ändert
 Überschrift bzw. Format, Einfg fügt hinzu, Entf entfernt.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.3 – 2026-12-02
+- C#: the menu item for announcements carries its state in the text (“Screen reader announcements:
+  on/off”), because screen readers do not read the check mark of the menu item
+
 ## 2.6.2 – 2026-12-02
 - C#: no extra announcement when checking/unchecking a column – screen readers announce the
   checkbox state themselves (it was spoken twice)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timeTracker - zeiterfassung.py (Linux, Python 3 + GTK 3)            Version 2.6.2
+timeTracker - zeiterfassung.py (Linux, Python 3 + GTK 3)            Version 2.6.3
 
 Arbeitszeit- und Todo-Verwaltung als Tray-Anwendung. Gleiche Datendateien und Formate
 wie windows/zeiterfassung.ps1, damit beide Varianten parallel auf demselben
@@ -39,7 +39,7 @@ import sys
 import time
 import uuid
 
-VERSION = "2.6.2"
+VERSION = "2.6.3"
 
 # -----------------------------------------------------------------------------
 # Pfade
@@ -185,7 +185,8 @@ STRINGS = {
         "cs.menu.file": "&Datei", "cs.menu.tasks": "&Tasks", "cs.menu.cats": "&Kategorien", "cs.menu.todos": "T&odos",
         "cs.menu.extras": "E&xtras", "cs.menu.help": "&Hilfe",
         "cs.menu.dataFolder": "Datenordner anzeigen", "cs.menu.hide": "Fenster schließen", "cs.menu.open": "Fenster öffnen",
-        "cs.menu.refresh": "Neu einlesen", "cs.menu.announce": "Ansagen für Screenreader",
+        "cs.menu.refresh": "Neu einlesen", "cs.menu.announceOn": "Ansagen für Screenreader: ein",
+        "cs.menu.announceOff": "Ansagen für Screenreader: aus",
         "cs.menu.keys": "Tastenkürzel anzeigen", "cs.menu.today": "Heutige Arbeitszeit ansagen", "cs.menu.about": "Über Zeiterfassung",
         "cs.key.addTask": "Strg+N", "cs.key.addTodo": "Strg+T", "cs.key.todos": "Strg+L", "cs.key.report": "Strg+R",
         "cs.key.export": "Strg+E", "cs.key.window": "Strg+Alt+Z",
@@ -327,7 +328,8 @@ STRINGS = {
         "cs.menu.file": "&File", "cs.menu.tasks": "&Tasks", "cs.menu.cats": "&Categories", "cs.menu.todos": "T&odos",
         "cs.menu.extras": "E&xtras", "cs.menu.help": "&Help",
         "cs.menu.dataFolder": "Show data folder", "cs.menu.hide": "Close window", "cs.menu.open": "Open window",
-        "cs.menu.refresh": "Reload", "cs.menu.announce": "Screen reader announcements",
+        "cs.menu.refresh": "Reload", "cs.menu.announceOn": "Screen reader announcements: on",
+        "cs.menu.announceOff": "Screen reader announcements: off",
         "cs.menu.keys": "Show keyboard shortcuts", "cs.menu.today": "Announce today's work time", "cs.menu.about": "About",
         "cs.key.addTask": "Ctrl+N", "cs.key.addTodo": "Ctrl+T", "cs.key.todos": "Ctrl+L", "cs.key.report": "Ctrl+R",
         "cs.key.export": "Ctrl+E", "cs.key.window": "Ctrl+Alt+Z",

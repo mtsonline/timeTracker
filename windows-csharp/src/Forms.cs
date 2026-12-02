@@ -1379,16 +1379,26 @@ namespace Zeiterfassung
         }
 
         /// <summary>
-        /// Eintrag zum An- und Abschalten. CheckOnClick sorgt dafür, dass Windows Forms den Zustand
-        /// ("aktiviert"/"nicht aktiviert") auch an Screenreader meldet - ohne das gibt es nur das Häkchen.
-        /// Der tatsächliche Zustand wird nach dem Klick aus den Einstellungen gesetzt.
+        /// Eintrag zum An- und Abschalten der Ansagen. Der Zustand steht im Text selbst ("... : ein" / "... : aus"):
+        /// Das Häkchen eines Menüeintrags lesen Screenreader bei Windows-Forms-Menüs nicht zuverlässig vor.
         /// </summary>
-        private static ToolStripMenuItem CheckItem(ToolStripItemCollection target, string text, bool isChecked, EventHandler handler)
+        private ToolStripMenuItem AnnounceItem(ToolStripItemCollection target)
         {
-            ToolStripMenuItem item = Item(target, text, null, handler);
-            item.CheckOnClick = true;
-            item.Checked = isChecked;
+            ToolStripMenuItem item = Item(target, AnnounceText(), null, delegate { ToggleAnnounce(); });
+            item.Checked = UiCfg.Announce;
             return item;
+        }
+
+        private string AnnounceText() { return L.T(UiCfg.Announce ? "cs.menu.announceOn" : "cs.menu.announceOff"); }
+
+        private void UpdateAnnounceItems()
+        {
+            string text = AnnounceText();
+            foreach (ToolStripMenuItem item in announceItems)
+            {
+                if (item.Text != text) item.Text = text;
+                item.Checked = UiCfg.Announce;
+            }
         }
 
         private static ToolStripMenuItem Group(ToolStripItemCollection target, string text)
@@ -1428,7 +1438,7 @@ namespace Zeiterfassung
             Item(extras.DropDownItems, L.T("settings.columnsTodo"), null, delegate { Guard(delegate { EditTodoColumns(this); }); });
             extras.DropDownItems.Add(new ToolStripSeparator());
             Item(extras.DropDownItems, L.T("cs.menu.refresh"), "F5", delegate { RefreshCurrent(true); });
-            announceItems.Add(CheckItem(extras.DropDownItems, L.T("cs.menu.announce"), UiCfg.Announce, delegate { ToggleAnnounce(); }));
+            announceItems.Add(AnnounceItem(extras.DropDownItems));
             ToolStripMenuItem help = Group(menuBar.Items, L.T("cs.menu.help"));
             Item(help.DropDownItems, L.T("cs.menu.keys"), "F1", delegate { ShowHelp(); });
             Item(help.DropDownItems, L.T("cs.menu.today"), "F2", delegate { SayToday(); });
@@ -1455,7 +1465,7 @@ namespace Zeiterfassung
             }
             menu.Items.Add(new ToolStripSeparator());
             Item(menu.Items, L.T("cs.menu.open"), L.T("cs.key.window"), delegate { OpenWindow(); });
-            announceItems.Add(CheckItem(menu.Items, L.T("cs.menu.announce"), UiCfg.Announce, delegate { ToggleAnnounce(); }));
+            announceItems.Add(AnnounceItem(menu.Items));
             Item(menu.Items, L.T("cs.menu.keys"), "F1", delegate { ShowHelp(); });
             menu.Items.Add(new ToolStripSeparator());
             Item(menu.Items, L.T("menu.exit"), null, delegate { ExitApp(); });
@@ -1469,7 +1479,7 @@ namespace Zeiterfassung
         private void UpdateMenuState()
         {
             UpdateToday();
-            foreach (ToolStripMenuItem item in announceItems) item.Checked = UiCfg.Announce;
+            UpdateAnnounceItems();
         }
 
         private static void SelectFirst(ToolStrip strip)
@@ -1643,7 +1653,7 @@ namespace Zeiterfassung
             UiCfg.Announce = !UiCfg.Announce;
             UiCfg.Save();
             string msg = L.T(UiCfg.Announce ? "cs.status.announceOn" : "cs.status.announceOff");
-            foreach (ToolStripMenuItem item in announceItems) item.Checked = UiCfg.Announce;
+            UpdateAnnounceItems();
             // Auch das Ausschalten wird noch angesagt; danach gilt die neue Einstellung.
             Announcer.Enabled = true;
             Announcer.Say(ActiveControl ?? this, msg);

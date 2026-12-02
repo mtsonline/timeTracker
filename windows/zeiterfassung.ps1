@@ -1,4 +1,4 @@
-﻿# timeTracker - zeiterfassung.ps1 (Windows, PowerShell 5.1+)        Version 2.6.2
+﻿# timeTracker - zeiterfassung.ps1 (Windows, PowerShell 5.1+)        Version 2.6.3
 #
 # Arbeitszeit- und Todo-Verwaltung als Tray-Anwendung. Gleiche Datendateien und Formate wie
 # linux/zeiterfassung.py, damit beide Varianten parallel auf demselben (Nextcloud-)Ordner arbeiten.
@@ -295,7 +295,8 @@ $global:Strings = @{
         'cs.menu.hide' = 'Fenster schließen'
         'cs.menu.open' = 'Fenster öffnen'
         'cs.menu.refresh' = 'Neu einlesen'
-        'cs.menu.announce' = 'Ansagen für Screenreader'
+        'cs.menu.announceOn' = 'Ansagen für Screenreader: ein'
+        'cs.menu.announceOff' = 'Ansagen für Screenreader: aus'
         'cs.menu.keys' = 'Tastenkürzel anzeigen'
         'cs.menu.today' = 'Heutige Arbeitszeit ansagen'
         'cs.menu.about' = 'Über Zeiterfassung'
@@ -534,7 +535,8 @@ $global:Strings = @{
         'cs.menu.hide' = 'Close window'
         'cs.menu.open' = 'Open window'
         'cs.menu.refresh' = 'Reload'
-        'cs.menu.announce' = 'Screen reader announcements'
+        'cs.menu.announceOn' = 'Screen reader announcements: on'
+        'cs.menu.announceOff' = 'Screen reader announcements: off'
         'cs.menu.keys' = 'Show keyboard shortcuts'
         'cs.menu.today' = 'Announce today''s work time'
         'cs.menu.about' = 'About'

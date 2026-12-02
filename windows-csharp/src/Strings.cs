@@ -210,7 +210,8 @@ namespace Zeiterfassung
             t["cs.menu.hide"] = "Fenster schließen";
             t["cs.menu.open"] = "Fenster öffnen";
             t["cs.menu.refresh"] = "Neu einlesen";
-            t["cs.menu.announce"] = "Ansagen für Screenreader";
+            t["cs.menu.announceOn"] = "Ansagen für Screenreader: ein";
+            t["cs.menu.announceOff"] = "Ansagen für Screenreader: aus";
             t["cs.menu.keys"] = "Tastenkürzel anzeigen";
             t["cs.menu.today"] = "Heutige Arbeitszeit ansagen";
             t["cs.menu.about"] = "Über Zeiterfassung";
@@ -450,7 +451,8 @@ namespace Zeiterfassung
             t["cs.menu.hide"] = "Close window";
             t["cs.menu.open"] = "Open window";
             t["cs.menu.refresh"] = "Reload";
-            t["cs.menu.announce"] = "Screen reader announcements";
+            t["cs.menu.announceOn"] = "Screen reader announcements: on";
+            t["cs.menu.announceOff"] = "Screen reader announcements: off";
             t["cs.menu.keys"] = "Show keyboard shortcuts";
             t["cs.menu.today"] = "Announce today's work time";
             t["cs.menu.about"] = "About";
