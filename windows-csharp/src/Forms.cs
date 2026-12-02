@@ -851,8 +851,8 @@ namespace Zeiterfassung
             list.ItemCheck += delegate(object s, ItemCheckEventArgs e)
             {
                 if (refreshing || e.Index < 0 || e.Index >= cols.Count) return;
+                // Keine eigene Ansage: Screenreader melden "aktiviert"/"deaktiviert" bei Kontrollkästchen selbst.
                 cols[e.Index].Active = e.NewValue == CheckState.Checked;
-                Speech.Say(L.T(cols[e.Index].Active ? "cs.columns.on" : "cs.columns.off", Columns.FieldDisplay(cols[e.Index].Field)), Speech.ShortMs);
             };
             list.KeyDown += delegate(object s, KeyEventArgs e)
             {

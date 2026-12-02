@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.2 – 2026-12-02
+- C#: no extra announcement when checking/unchecking a column – screen readers announce the
+  checkbox state themselves (it was spoken twice)
+
 ## 2.6.1 – 2026-12-02
 - C#: status announcements are spoken with a short delay so that they are no longer cut off by the
   screen reader's focus announcement after a dialog or menu closes

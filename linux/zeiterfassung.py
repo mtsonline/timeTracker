@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timeTracker - zeiterfassung.py (Linux, Python 3 + GTK 3)            Version 2.6.1
+timeTracker - zeiterfassung.py (Linux, Python 3 + GTK 3)            Version 2.6.2
 
 Arbeitszeit- und Todo-Verwaltung als Tray-Anwendung. Gleiche Datendateien und Formate
 wie windows/zeiterfassung.ps1, damit beide Varianten parallel auf demselben
@@ -39,7 +39,7 @@ import sys
 import time
 import uuid
 
-VERSION = "2.6.1"
+VERSION = "2.6.2"
 
 # -----------------------------------------------------------------------------
 # Pfade
@@ -169,7 +169,6 @@ STRINGS = {
         "cs.home.desc": "Eingabetaste führt den Eintrag aus. Pfeil links öffnet das Hauptmenü. F1 nennt alle Tasten.",
         "cs.select.desc": "Eingabetaste oder Pfeil rechts wählt aus. Escape oder Pfeil links geht zurück.",
         "cs.choice.desc": "Auswahl. Mit den Pfeiltasten auf und ab wählen, Tabulator geht zum nächsten Feld.",
-        "cs.columns.on": "{0}: angewählt", "cs.columns.off": "{0}: abgewählt",
         "cs.columns.moved": "{0} verschoben, Position {1} von {2}",
         "cs.columns.added": "{0} hinzugefügt, Position {1} von {2}", "cs.columns.removed": "{0} entfernt",
         "cs.columns.resetDone": "Standardspalten wiederhergestellt",
@@ -312,7 +311,6 @@ STRINGS = {
         "cs.home.desc": "Enter runs the item. Left arrow opens the main menu. F1 lists all keys.",
         "cs.select.desc": "Enter or right arrow selects. Escape or left arrow goes back.",
         "cs.choice.desc": "Selection. Use the up and down arrow keys to choose, Tab moves to the next field.",
-        "cs.columns.on": "{0}: checked", "cs.columns.off": "{0}: unchecked",
         "cs.columns.moved": "{0} moved, position {1} of {2}",
         "cs.columns.added": "{0} added, position {1} of {2}", "cs.columns.removed": "{0} removed",
         "cs.columns.resetDone": "Default columns restored",

@@ -7,8 +7,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Zeiterfassung - Arbeitszeit und Todos")]
 [assembly: AssemblyProduct("timeTracker")]
-[assembly: AssemblyVersion("2.6.1.0")]
-[assembly: AssemblyFileVersion("2.6.1.0")]
+[assembly: AssemblyVersion("2.6.2.0")]
+[assembly: AssemblyFileVersion("2.6.2.0")]
 // Sorgt dafür, dass die neueren Barrierefreiheits-Funktionen von Windows Forms aktiv sind.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
@@ -16,7 +16,7 @@ namespace Zeiterfassung
 {
     public static class Program
     {
-        public const string Version = "2.6.1";
+        public const string Version = "2.6.2";
 
         /// <summary>
         /// Aufruf: Zeiterfassung.exe [--data-dir Ordner] [--hidden]
