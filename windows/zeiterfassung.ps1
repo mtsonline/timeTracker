@@ -1,4 +1,4 @@
-﻿# timeTracker - zeiterfassung.ps1 (Windows, PowerShell 5.1+)        Version 2.6.0
+﻿# timeTracker - zeiterfassung.ps1 (Windows, PowerShell 5.1+)        Version 2.6.1
 #
 # Arbeitszeit- und Todo-Verwaltung als Tray-Anwendung. Gleiche Datendateien und Formate wie
 # linux/zeiterfassung.py, damit beide Varianten parallel auf demselben (Nextcloud-)Ordner arbeiten.
@@ -10,6 +10,7 @@
 #
 # Lizenz: MIT (siehe LICENSE)
 #
+# 2.6.1  Dauer eintragen: Wochen aufsteigend wie die Tage (aktuelle Woche zuletzt)
 # 2.6.0  keine Funktionsänderung; gemeinsame Texte für die C#-Variante und die Terminal-Oberfläche
 # 2.5.2  Menü: Task hinzufügen / Task entfernen / Task-Report (wie bei den Todos), Gruppen getrennt
 # 2.5.1  Tagessumme im Tray robuster: Neuberechnung beim Öffnen des Menüs (oberster Eintrag) und
@@ -264,7 +265,13 @@ $global:Strings = @{
         'cs.home.title' = 'Startseite'
         'cs.home.desc' = 'Eingabetaste führt den Eintrag aus. Pfeil links öffnet das Hauptmenü. F1 nennt alle Tasten.'
         'cs.select.desc' = 'Eingabetaste oder Pfeil rechts wählt aus. Escape oder Pfeil links geht zurück.'
-        'cs.combo.desc' = 'Auswahlliste. Mit den Pfeiltasten auf und ab wählen.'
+        'cs.choice.desc' = 'Auswahl. Mit den Pfeiltasten auf und ab wählen, Tabulator geht zum nächsten Feld.'
+        'cs.columns.on' = '{0}: angewählt'
+        'cs.columns.off' = '{0}: abgewählt'
+        'cs.columns.moved' = '{0} verschoben, Position {1} von {2}'
+        'cs.columns.added' = '{0} hinzugefügt, Position {1} von {2}'
+        'cs.columns.removed' = '{0} entfernt'
+        'cs.columns.resetDone' = 'Standardspalten wiederhergestellt'
         'cs.textarea.desc' = 'Mehrzeiliges Feld. Tabulator verlässt das Feld, Strg+Eingabe speichert.'
         'cs.textarea.desc2' = 'Mehrzeiliges Feld. Tabulator verlässt das Feld. Änderungen werden beim Schließen gespeichert.'
         'cs.todos.desc' = 'Eingabetaste öffnet das Todo. Escape geht zurück. F1 nennt alle Tasten.'
@@ -499,7 +506,13 @@ $global:Strings = @{
         'cs.home.title' = 'Home'
         'cs.home.desc' = 'Enter runs the item. Left arrow opens the main menu. F1 lists all keys.'
         'cs.select.desc' = 'Enter or right arrow selects. Escape or left arrow goes back.'
-        'cs.combo.desc' = 'Selection list. Use the up and down arrow keys to choose.'
+        'cs.choice.desc' = 'Selection. Use the up and down arrow keys to choose, Tab moves to the next field.'
+        'cs.columns.on' = '{0}: checked'
+        'cs.columns.off' = '{0}: unchecked'
+        'cs.columns.moved' = '{0} moved, position {1} of {2}'
+        'cs.columns.added' = '{0} added, position {1} of {2}'
+        'cs.columns.removed' = '{0} removed'
+        'cs.columns.resetDone' = 'Default columns restored'
         'cs.textarea.desc' = 'Multi-line field. Tab leaves the field, Ctrl+Enter saves.'
         'cs.textarea.desc2' = 'Multi-line field. Tab leaves the field. Changes are saved when closing.'
         'cs.todos.desc' = 'Enter opens the todo. Escape goes back. F1 lists all keys.'
@@ -1370,7 +1383,8 @@ function Show-EntryDialog([string]$taskLabel) {
     $customs = @($fields | Where-Object { Test-CustomField $_ })
     $now = Get-Date
     $curMon = Get-WeekMonday $now
-    $weeks = @(); for ($i = 0; $i -le $global:EntryWeeksBack; $i++) { $weeks += $curMon.AddDays(-7 * $i) }
+    # wie die Tage aufsteigend: nach unten wird es später; die aktuelle Woche steht ganz unten
+    $weeks = @(); for ($i = $global:EntryWeeksBack; $i -ge 0; $i--) { $weeks += $curMon.AddDays(-7 * $i) }
     $dayNames = (T "weekdays").Split(',')
     $state = @{ Result = $null }
 
@@ -1410,7 +1424,7 @@ function Show-EntryDialog([string]$taskLabel) {
         for ($i = 0; $i -lt 7; $i++) { [void]$cmbDay.Items.Add(("{0}, {1}" -f $dayNames[$i], $mon.AddDays($i).ToString("yyyy-MM-dd"))) }
         $cmbDay.SelectedIndex = $keep
     }
-    $cmbWeek.SelectedIndex = 0
+    $cmbWeek.SelectedIndex = $weeks.Count - 1
     & $FillDays ((([int]$now.DayOfWeek) + 6) % 7)
     $cmbWeek.Add_SelectedIndexChanged({ & $FillDays ([Math]::Max(0, $cmbDay.SelectedIndex)) })
     $txtTime = $null

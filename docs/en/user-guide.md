@@ -110,7 +110,7 @@ The cursor is in **Duration (minutes)** – for a normal entry just type the min
 
 | Field | Default | Use |
 |---|---|---|
-| Week | current week | ↑/↓ – up to 52 weeks back |
+| Week | current week (last item) | ↑ goes back – up to 52 weeks; as with the days, further down is later |
 | Day | today | ↑/↓ – Monday to Sunday of the selected week |
 | Time | now | only shown if the *Time* or *End time* column is active; format `HH:MM` |
 | custom fields | empty | one per active custom field (e.g. “Ticket”) |

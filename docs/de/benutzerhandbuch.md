@@ -105,7 +105,7 @@ und **Enter**. Mit **Tab** erreicht man:
 
 | Feld | Standard | Bedienung |
 |---|---|---|
-| Woche | aktuelle Woche | ↑/↓ – bis zu 52 Wochen zurück |
+| Woche | aktuelle Woche (unterster Eintrag) | ↑ geht zurück – bis zu 52 Wochen; wie bei den Tagen wird es nach unten später |
 | Tag | heute | ↑/↓ – Montag bis Sonntag der gewählten Woche |
 | Uhrzeit | jetzt | nur sichtbar, wenn die Spalte *Uhrzeit* oder *Endzeit* aktiv ist; Format `HH:MM` |
 | eigene Felder | leer | eines je aktivem eigenen Feld (z. B. „Ticket“) |

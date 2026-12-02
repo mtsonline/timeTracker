@@ -57,6 +57,14 @@ Auf der Startseite schließt Escape das Fenster; das Programm läuft im Infobere
 
 Dauer eintragen: Der Fokus steht auf den Minuten – Zahl tippen und Eingabe. Mit Tabulator folgen
 Woche, Tag, ggf. Uhrzeit und eigene Felder (Vorgabe: jetzt), damit auch rückwirkend eingetragen werden kann.
+Woche und Tag sind Listen: Pfeil auf/ab wählt und der Screenreader liest den Eintrag vor. Beide sind
+aufsteigend sortiert – nach unten wird es später; die aktuelle Woche ist der unterste Eintrag, Pfeil
+auf geht in die Vorwoche. Die Uhrzeit ist ein Eingabefeld (`HH:MM`).
+
+Ansagen: Rückmeldungen wie „Todo gespeichert“ werden etwa eine halbe Sekunde verzögert angesagt.
+So kommen sie nach der Fokus-Ansage, die der Screenreader beim Schließen eines Dialogs von sich aus
+macht, und werden nicht von ihr abgebrochen. Menüpunkte zum An- und Abschalten (Extras → Ansagen für
+Screenreader) melden ihren Zustand als „aktiviert“ bzw. „nicht aktiviert“.
 
 Spalten-Dialoge: Leertaste wählt eine Spalte an oder ab, Alt+Pfeil auf/ab verschiebt sie, F2 ändert
 Überschrift bzw. Format, Einfg fügt hinzu, Entf entfernt.

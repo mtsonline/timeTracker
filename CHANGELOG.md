@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.1 – 2026-12-02
+- C#: status announcements are spoken with a short delay so that they are no longer cut off by the
+  screen reader's focus announcement after a dialog or menu closes
+- C#: week, day, todo scope and language are lists instead of drop-down boxes, so the selected
+  value is read while moving with the arrow keys
+- C#: the menu item “Screen reader announcements” reports its checked state to screen readers
+- C#: column dialogs announce checking/unchecking, moving, adding and removing
+- All variants: in the duration dialog the weeks are sorted ascending like the days (further down
+  is later); the current week is the last item and preselected
+
 ## 2.6.0 – 2026-12-02
 - New: **C# variant for Windows** (`windows-csharp/`): same functions and file formats, built like
   Tappy/Feedy (Windows Forms, .NET Framework 4.8, C# 5, no third-party libraries, `build.cmd` uses

@@ -608,7 +608,8 @@ class Tui:
         customs = [f for f in cols if z.is_custom(f)]
         now = dt.datetime.now()
         cur_mon = z.week_monday(now)
-        weeks = [cur_mon - dt.timedelta(weeks=i) for i in range(z.ENTRY_WEEKS_BACK + 1)]
+        # wie die Tage aufsteigend: → bzw. nach unten wird es später; die aktuelle Woche ist die letzte
+        weeks = [cur_mon - dt.timedelta(weeks=i) for i in range(z.ENTRY_WEEKS_BACK, -1, -1)]
         names = t("weekdays").split(",")
 
         def days(values):
@@ -616,7 +617,7 @@ class Tui:
             return ["%s, %s" % (names[i], (mon + dt.timedelta(days=i)).strftime("%Y-%m-%d")) for i in range(7)]
 
         fields = [{"label": t("entry.minutes"), "type": "text", "value": ""},
-                  {"label": t("entry.week"), "type": "choice", "value": 0, "options": [z.week_label(m) for m in weeks]},
+                  {"label": t("entry.week"), "type": "choice", "value": len(weeks) - 1, "options": [z.week_label(m) for m in weeks]},
                   {"label": t("entry.day"), "type": "choice", "value": now.weekday(), "options": days}]
         if need_time:
             fields.append({"label": t("entry.time"), "type": "text", "value": now.strftime("%H:%M")})

@@ -1,14 +1,17 @@
 ﻿// Zeiterfassung - Oberfläche (Windows Forms, vollständig per Tastatur und Screenreader bedienbar)
 //
 // Aufbau und Grundsätze der Barrierefreiheit wie in Tappy / Feedy:
-//  - Nur Standard-Controls (ListBox, TextBox, ComboBox, CheckedListBox, Label, Button, StatusStrip, Menü),
+//  - Nur Standard-Controls (ListBox, TextBox, CheckedListBox, Label, Button, StatusStrip, Menü),
 //    die NVDA, JAWS und die Windows-Sprachausgabe von Haus aus kennen.
 //  - Jedes Control hat einen sprechenden AccessibleName; Beschriftungen stehen direkt vor ihrem Feld.
 //  - Ein Fenster mit wenigen Ansichten (Startseite, Report, Todo-Liste); der Fokus landet nach jedem
 //    Schritt verlässlich auf dem richtigen Element.
 //  - Alles ist per Tastatur erreichbar; F1 nennt in jeder Ansicht die Tasten.
 //  - Listen und Menüs: Pfeil rechts und Eingabe gehen vor, Pfeil links und Escape gehen zurück.
-//  - Rückmeldungen stehen in der Statusleiste und werden zusätzlich angesagt.
+//  - Rückmeldungen stehen in der Statusleiste und werden zusätzlich angesagt - mit kurzer Verzögerung,
+//    damit sie nicht von der Fokus-Ansage nach dem Schließen eines Dialogs abgebrochen werden.
+//  - Auswahlen (Woche, Tag, Zielgruppe, Sprache) sind Listen statt Klapplisten: Der gewählte Wert wird
+//    beim Bewegen mit den Pfeiltasten zuverlässig vorgelesen.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -74,6 +77,61 @@ namespace Zeiterfassung
         public Action Run;
 
         public MenuAction(string key, string keys, Action run) { Key = key; Keys = keys; Run = run; }
+    }
+
+    // =====================================================================================
+    // Ansagen: immer erst, nachdem der Fokus zur Ruhe gekommen ist
+    // =====================================================================================
+    /// <summary>
+    /// Sagt Rückmeldungen mit kurzer Verzögerung an. Grund: Schließt sich ein Dialog oder Menü, meldet der
+    /// Screenreader gleich darauf das Element, das den Fokus erhält - eine sofortige Ansage würde davon
+    /// abgebrochen und ginge verloren. Nach der Verzögerung wird sie hinter die Fokus-Ansage gereiht.
+    /// Mehrere Meldungen kurz nacheinander werden zusammen angesagt.
+    /// </summary>
+    public static class Speech
+    {
+        public static Announcer Announcer;
+        public const int AfterFocusMs = 450;
+        public const int ShortMs = 120;
+        private static readonly Timer timer = new Timer();
+        private static readonly List<string> pending = new List<string>();
+        private static bool hooked;
+        /// <summary>Für Tests: alles, was angesagt wurde.</summary>
+        public static readonly List<string> History = new List<string>();
+
+        /// <summary>Text nach delayMs ansagen (ersetzt nichts: wartende Texte werden angehängt).</summary>
+        public static void Say(string text, int delayMs)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            if (!hooked) { timer.Tick += delegate { Flush(); }; hooked = true; }
+            if (pending.Count == 0 || pending[pending.Count - 1] != text) pending.Add(text);
+            timer.Stop();
+            timer.Interval = Math.Max(10, delayMs);
+            timer.Start();
+        }
+
+        private static void Flush()
+        {
+            timer.Stop();
+            if (pending.Count == 0) return;
+            string text = string.Join(" ", pending.ToArray());
+            pending.Clear();
+            History.Add(text);
+            if (Announcer != null) Announcer.Say(FocusedControl(), text);
+        }
+
+        /// <summary>Das Control mit dem Fokus im aktiven Fenster (Quelle für UI-Automation-Benachrichtigungen).</summary>
+        private static Control FocusedControl()
+        {
+            Control c = Form.ActiveForm;
+            if (c == null && Application.OpenForms.Count > 0) c = Application.OpenForms[Application.OpenForms.Count - 1];
+            while (true)
+            {
+                ContainerControl cc = c as ContainerControl;
+                if (cc == null || cc.ActiveControl == null) return c;
+                c = cc.ActiveControl;
+            }
+        }
     }
 
     // =====================================================================================
@@ -362,17 +420,36 @@ namespace Zeiterfassung
             t.Controls.Add(box);
         }
 
-        public static void AddCombo(TableLayoutPanel t, string label, ComboBox combo, IList<string> items, int selected, ref int tab)
+        /// <summary>
+        /// Auswahl als kleine Liste. Bewusst keine Klappliste (ComboBox): Bei einer zugeklappten Klappliste
+        /// sagen Screenreader den mit den Pfeiltasten gewählten Wert nicht zuverlässig an - bei einer Liste immer.
+        /// </summary>
+        public static void AddChoice(TableLayoutPanel t, string label, ListBox list, IList<string> items, int selected, int rows, ref int tab)
         {
             AddLabel(t, label, ref tab);
-            combo.DropDownStyle = ComboBoxStyle.DropDownList;
-            combo.Dock = DockStyle.Fill;
-            combo.TabIndex = tab++;
-            combo.AccessibleName = PlainName(label);
-            combo.AccessibleDescription = L.T("cs.combo.desc");
-            foreach (string s in items) combo.Items.Add(s);
-            if (combo.Items.Count > 0) combo.SelectedIndex = Math.Max(0, Math.Min(selected, combo.Items.Count - 1));
-            t.Controls.Add(combo);
+            list.SelectionMode = SelectionMode.One;
+            list.IntegralHeight = false;
+            list.Font = SystemFonts.MessageBoxFont;
+            list.Dock = DockStyle.Fill;
+            list.TabIndex = tab++;
+            list.AccessibleName = PlainName(label);
+            list.AccessibleDescription = L.T("cs.choice.desc");
+            SetChoices(list, items, selected);
+            int rowHeight = Math.Max(list.ItemHeight, list.Font.Height + 2);
+            list.Height = rowHeight * Math.Max(1, Math.Min(rows, Math.Max(1, items.Count))) + 8;
+            t.Controls.Add(list);
+        }
+
+        public static void SetChoices(ListBox list, IList<string> items, int selected)
+        {
+            list.BeginUpdate();
+            list.Items.Clear();
+            foreach (string s in items) list.Items.Add(s);
+            list.EndUpdate();
+            if (list.Items.Count == 0) return;
+            int i = Math.Max(0, Math.Min(selected, list.Items.Count - 1));
+            list.SelectedIndex = i;
+            try { list.TopIndex = Math.Max(0, i - Math.Max(0, list.Height / Math.Max(1, list.ItemHeight) - 1)); } catch (Exception) { }
         }
 
         public static Button MakeButton(string text, EventHandler click)
@@ -514,8 +591,8 @@ namespace Zeiterfassung
     public sealed class EntryDialog : Form
     {
         private readonly TextBox minutes = new TextBox();
-        private readonly ComboBox week = new ComboBox();
-        private readonly ComboBox day = new ComboBox();
+        private readonly ListBox week = new ListBox();
+        private readonly ListBox day = new ListBox();
         private readonly TextBox time;
         private readonly List<KeyValuePair<string, TextBox>> custom = new List<KeyValuePair<string, TextBox>>();
         private readonly List<DateTime> weeks = new List<DateTime>();
@@ -532,20 +609,20 @@ namespace Zeiterfassung
                 if (c.Field == "StartTime" || c.Field == "EndTime") needTime = true;
                 if (c.IsCustom) customFields.Add(c.Field);
             }
+            // Wochen wie die Tage aufsteigend: nach unten wird es später; die aktuelle Woche steht ganz unten.
             DateTime cur = Dates.WeekMonday(now);
             List<string> weekLabels = new List<string>();
-            for (int i = 0; i <= Store.EntryWeeksBack; i++)
+            for (int i = Store.EntryWeeksBack; i >= 0; i--)
             {
                 weeks.Add(cur.AddDays(-7 * i));
-                weekLabels.Add(Dates.WeekLabel(weeks[i]));
+                weekLabels.Add(Dates.WeekLabel(weeks[weeks.Count - 1]));
             }
             TableLayoutPanel t = DialogParts.Table();
             int tab = 0;
             DialogParts.AddField(t, L.T("entry.minutes"), minutes, "", 6, ref tab);
-            DialogParts.AddCombo(t, L.T("entry.week"), week, weekLabels, 0, ref tab);
-            DialogParts.AddCombo(t, L.T("entry.day"), day, new string[0], 0, ref tab);
-            FillDays(((int)now.DayOfWeek + 6) % 7);
-            week.SelectedIndexChanged += delegate { FillDays(Math.Max(0, day.SelectedIndex)); };
+            DialogParts.AddChoice(t, L.T("entry.week"), week, weekLabels, weekLabels.Count - 1, 4, ref tab);
+            DialogParts.AddChoice(t, L.T("entry.day"), day, DayLabels(), ((int)now.DayOfWeek + 6) % 7, 7, ref tab);
+            week.SelectedIndexChanged += delegate { DialogParts.SetChoices(day, DayLabels(), Math.Max(0, day.SelectedIndex)); };
             if (needTime)
             {
                 time = new TextBox();
@@ -562,15 +639,13 @@ namespace Zeiterfassung
             Shown += delegate { Activate(); minutes.Focus(); };
         }
 
-        private void FillDays(int keep)
+        private List<string> DayLabels()
         {
-            DateTime mon = weeks[Math.Max(0, week.SelectedIndex)];
+            DateTime mon = weeks[Math.Max(0, Math.Min(week.SelectedIndex < 0 ? weeks.Count - 1 : week.SelectedIndex, weeks.Count - 1))];
             string[] names = L.Weekdays;
-            day.BeginUpdate();
-            day.Items.Clear();
-            for (int i = 0; i < 7; i++) day.Items.Add(names[i] + ", " + Dates.Ymd(mon.AddDays(i)));
-            day.EndUpdate();
-            day.SelectedIndex = Math.Max(0, Math.Min(keep, 6));
+            List<string> labels = new List<string>();
+            for (int i = 0; i < 7; i++) labels.Add(names[i] + ", " + Dates.Ymd(mon.AddDays(i)));
+            return labels;
         }
 
         private void TrySave()
@@ -615,7 +690,7 @@ namespace Zeiterfassung
         private readonly string todoId;
         private readonly TextBox info = new TextBox();
         private readonly TextBox desc = new TextBox();
-        private readonly ComboBox scope = new ComboBox();
+        private readonly ListBox scope = new ListBox();
         private string origDescription;
         private string currentScope;
         private readonly Todo todo;
@@ -646,7 +721,7 @@ namespace Zeiterfassung
             desc.AccessibleDescription = L.T("cs.textarea.desc2");
             List<string> scopes = new List<string>();
             foreach (string s in Store.Scopes) scopes.Add(L.Scope(s));
-            DialogParts.AddCombo(t, L.T("cs.detail.scopeLabel"), scope, scopes, Math.Max(0, Array.IndexOf(Store.Scopes, todo.Scope)), ref tab);
+            DialogParts.AddChoice(t, L.T("cs.detail.scopeLabel"), scope, scopes, Math.Max(0, Array.IndexOf(Store.Scopes, todo.Scope)), 4, ref tab);
 
             FlowLayoutPanel buttons = new FlowLayoutPanel();
             buttons.FlowDirection = FlowDirection.LeftToRight;
@@ -775,7 +850,9 @@ namespace Zeiterfassung
             list.AccessibleDescription = L.T("cs.columns.listDesc");
             list.ItemCheck += delegate(object s, ItemCheckEventArgs e)
             {
-                if (!refreshing && e.Index >= 0 && e.Index < cols.Count) cols[e.Index].Active = e.NewValue == CheckState.Checked;
+                if (refreshing || e.Index < 0 || e.Index >= cols.Count) return;
+                cols[e.Index].Active = e.NewValue == CheckState.Checked;
+                Speech.Say(L.T(cols[e.Index].Active ? "cs.columns.on" : "cs.columns.off", Columns.FieldDisplay(cols[e.Index].Field)), Speech.ShortMs);
             };
             list.KeyDown += delegate(object s, KeyEventArgs e)
             {
@@ -801,7 +878,7 @@ namespace Zeiterfassung
                 DialogParts.MakeButton(L.T("columns.header"), delegate { EditHeader(); }),
                 DialogParts.MakeButton(L.T("columns.addCustom"), delegate { AddCustom(); }),
                 DialogParts.MakeButton(L.T("columns.removeCustom"), delegate { RemoveCustom(); }),
-                DialogParts.MakeButton(L.T("columns.reset"), delegate { cols.Clear(); foreach (ColumnDef c in Columns.Default().Worklog) cols.Add(c); Rebuild(0); })
+                DialogParts.MakeButton(L.T("columns.reset"), delegate { cols.Clear(); foreach (ColumnDef c in Columns.Default().Worklog) cols.Add(c); Rebuild(0); Speech.Say(L.T("cs.columns.resetDone"), Speech.ShortMs); })
             })
             {
                 b.TabIndex = bt++;
@@ -834,6 +911,7 @@ namespace Zeiterfassung
             cols.RemoveAt(i);
             cols.Insert(j, c);
             Rebuild(j);
+            Speech.Say(L.T("cs.columns.moved", Columns.FieldDisplay(c.Field), j + 1, cols.Count), Speech.ShortMs);
         }
 
         private void EditHeader()
@@ -849,6 +927,7 @@ namespace Zeiterfassung
             }
             Rebuild(i);
             list.Focus();
+            Speech.Say(L.T("cs.columns.row", Columns.FieldDisplay(cols[i].Field), cols[i].Header), Speech.AfterFocusMs);
         }
 
         private void AddCustom()
@@ -869,6 +948,7 @@ namespace Zeiterfassung
             cols.Insert(pos, n);
             Rebuild(pos);
             list.Focus();
+            Speech.Say(L.T("cs.columns.added", Columns.FieldDisplay(n.Field), pos + 1, cols.Count), Speech.AfterFocusMs);
         }
 
         private void RemoveCustom()
@@ -880,8 +960,10 @@ namespace Zeiterfassung
                 Ui.Message(this, L.T("columns.onlyCustom"), L.T("msg.hint"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+            string removed = Columns.FieldDisplay(cols[i].Field);
             cols.RemoveAt(i);
             Rebuild(i);
+            Speech.Say(L.T("cs.columns.removed", removed), Speech.ShortMs);
         }
 
         private void TrySave()
@@ -947,7 +1029,7 @@ namespace Zeiterfassung
                 DialogParts.MakeButton(L.T("columns.up"), delegate { MoveSelected(-1); }),
                 DialogParts.MakeButton(L.T("columns.down"), delegate { MoveSelected(1); }),
                 DialogParts.MakeButton(L.T("columns.format"), delegate { EditFormat(); }),
-                DialogParts.MakeButton(L.T("columns.reset"), delegate { cols.Clear(); foreach (ColumnDef c in Columns.Default().Todo) cols.Add(c); Rebuild(0); })
+                DialogParts.MakeButton(L.T("columns.reset"), delegate { cols.Clear(); foreach (ColumnDef c in Columns.Default().Todo) cols.Add(c); Rebuild(0); Speech.Say(L.T("cs.columns.resetDone"), Speech.ShortMs); })
             })
             {
                 b.TabIndex = bt++;
@@ -980,14 +1062,17 @@ namespace Zeiterfassung
             cols.RemoveAt(i);
             cols.Insert(j, c);
             Rebuild(j);
+            Speech.Say(L.T("cs.columns.moved", Columns.FieldDisplay(c.Field), j + 1, cols.Count), Speech.ShortMs);
         }
 
         private void RemoveSelected()
         {
             int i = list.SelectedIndex;
             if (i < 0) return;
+            string removed = Columns.FieldDisplay(cols[i].Field);
             cols.RemoveAt(i);
             Rebuild(i);
+            Speech.Say(L.T("cs.columns.removed", removed), Speech.ShortMs);
         }
 
         private void EditFormat()
@@ -1003,6 +1088,7 @@ namespace Zeiterfassung
             }
             Rebuild(i);
             list.Focus();
+            Speech.Say(L.T("cs.columns.todoRow", Columns.FieldDisplay(cols[i].Field), cols[i].Format), Speech.AfterFocusMs);
         }
 
         private void Add()
@@ -1041,6 +1127,7 @@ namespace Zeiterfassung
             cols.Insert(pos, nc);
             Rebuild(pos);
             list.Focus();
+            Speech.Say(L.T("cs.columns.added", Columns.FieldDisplay(nc.Field), pos + 1, cols.Count), Speech.AfterFocusMs);
         }
 
         private void TrySave()
@@ -1060,7 +1147,7 @@ namespace Zeiterfassung
     {
         public readonly TextBox NameBox = new TextBox();
         public readonly TextBox PathBox = new TextBox();
-        public readonly ComboBox LangBox = new ComboBox();
+        public readonly ListBox LangBox = new ListBox();
 
         public SettingsDialog(MainForm main, Settings s, bool topMost)
         {
@@ -1080,7 +1167,7 @@ namespace Zeiterfassung
                 langs.Add(Store.Languages[i][1]);
                 if (Store.Languages[i][0] == s.Language) sel = i;
             }
-            DialogParts.AddCombo(t, L.T("settings.language"), LangBox, langs, sel, ref tab);
+            DialogParts.AddChoice(t, L.T("settings.language"), LangBox, langs, sel, 2, ref tab);
             FlowLayoutPanel colButtons = new FlowLayoutPanel();
             colButtons.FlowDirection = FlowDirection.LeftToRight;
             colButtons.AutoSize = true;
@@ -1154,6 +1241,7 @@ namespace Zeiterfassung
             Store = store;
             UiCfg = uiCfg;
             Announcer.Enabled = uiCfg.Announce;
+            Speech.Announcer = Announcer;
             Text = L.T("app.title");
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(900, 540);
@@ -1290,6 +1378,19 @@ namespace Zeiterfassung
             return Item(target, L.T(a.Key), a.Keys, delegate { run(); });
         }
 
+        /// <summary>
+        /// Eintrag zum An- und Abschalten. CheckOnClick sorgt dafür, dass Windows Forms den Zustand
+        /// ("aktiviert"/"nicht aktiviert") auch an Screenreader meldet - ohne das gibt es nur das Häkchen.
+        /// Der tatsächliche Zustand wird nach dem Klick aus den Einstellungen gesetzt.
+        /// </summary>
+        private static ToolStripMenuItem CheckItem(ToolStripItemCollection target, string text, bool isChecked, EventHandler handler)
+        {
+            ToolStripMenuItem item = Item(target, text, null, handler);
+            item.CheckOnClick = true;
+            item.Checked = isChecked;
+            return item;
+        }
+
         private static ToolStripMenuItem Group(ToolStripItemCollection target, string text)
         {
             ToolStripMenuItem item = new ToolStripMenuItem(text);
@@ -1327,7 +1428,7 @@ namespace Zeiterfassung
             Item(extras.DropDownItems, L.T("settings.columnsTodo"), null, delegate { Guard(delegate { EditTodoColumns(this); }); });
             extras.DropDownItems.Add(new ToolStripSeparator());
             Item(extras.DropDownItems, L.T("cs.menu.refresh"), "F5", delegate { RefreshCurrent(true); });
-            announceItems.Add(Item(extras.DropDownItems, L.T("cs.menu.announce"), null, delegate { ToggleAnnounce(); }));
+            announceItems.Add(CheckItem(extras.DropDownItems, L.T("cs.menu.announce"), UiCfg.Announce, delegate { ToggleAnnounce(); }));
             ToolStripMenuItem help = Group(menuBar.Items, L.T("cs.menu.help"));
             Item(help.DropDownItems, L.T("cs.menu.keys"), "F1", delegate { ShowHelp(); });
             Item(help.DropDownItems, L.T("cs.menu.today"), "F2", delegate { SayToday(); });
@@ -1337,6 +1438,7 @@ namespace Zeiterfassung
                 ToolStripMenuItem mi = top as ToolStripMenuItem;
                 if (mi != null) mi.DropDownOpening += delegate { UpdateMenuState(); };
             }
+            if (!menuOpeningHooked) menuBar.MenuActivate += delegate { UpdateMenuState(); };
 
             // Hauptmenü (Pfeil links auf der Startseite, Kontexttaste, Symbol im Infobereich):
             // dieselbe flache Reihenfolge wie in der PowerShell- und der Linux-Variante.
@@ -1353,7 +1455,7 @@ namespace Zeiterfassung
             }
             menu.Items.Add(new ToolStripSeparator());
             Item(menu.Items, L.T("cs.menu.open"), L.T("cs.key.window"), delegate { OpenWindow(); });
-            announceItems.Add(Item(menu.Items, L.T("cs.menu.announce"), null, delegate { ToggleAnnounce(); }));
+            announceItems.Add(CheckItem(menu.Items, L.T("cs.menu.announce"), UiCfg.Announce, delegate { ToggleAnnounce(); }));
             Item(menu.Items, L.T("cs.menu.keys"), "F1", delegate { ShowHelp(); });
             menu.Items.Add(new ToolStripSeparator());
             Item(menu.Items, L.T("menu.exit"), null, delegate { ExitApp(); });
@@ -1525,9 +1627,8 @@ namespace Zeiterfassung
             statusLabel.Text = Ui.OneLine(StatusText);
             if (speak)
             {
-                Control src = Visible ? (ActiveControl ?? this) : null;
                 Announcer.Enabled = UiCfg.Announce;
-                Announcer.Say(src, StatusText);
+                Speech.Say(StatusText, Speech.AfterFocusMs);
             }
         }
 
@@ -1542,10 +1643,12 @@ namespace Zeiterfassung
             UiCfg.Announce = !UiCfg.Announce;
             UiCfg.Save();
             string msg = L.T(UiCfg.Announce ? "cs.status.announceOn" : "cs.status.announceOff");
+            foreach (ToolStripMenuItem item in announceItems) item.Checked = UiCfg.Announce;
+            // Auch das Ausschalten wird noch angesagt; danach gilt die neue Einstellung.
             Announcer.Enabled = true;
             Announcer.Say(ActiveControl ?? this, msg);
             Announcer.Enabled = UiCfg.Announce;
-            SetStatus(msg, false);
+            SetStatus(msg, UiCfg.Announce);
         }
 
         public void ShowHelp()
@@ -1768,7 +1871,7 @@ namespace Zeiterfassung
                     },
                     "cs.help.report");
                 ShowPage(TextView);
-                SetStatus(TextView.Title, true);
+                SetStatus(TextView.Title, false);
             });
         }
 
@@ -1896,7 +1999,7 @@ namespace Zeiterfassung
                 Todos.Scope = scope;
                 Todos.Reload();
                 ShowPage(Todos);
-                SetStatus(Todos.Title, true);
+                SetStatus(Todos.Title, false);
             });
         }
 
@@ -1931,7 +2034,7 @@ namespace Zeiterfassung
                     },
                     "cs.help.report");
                 ShowPage(TextView);
-                SetStatus(TextView.Title, true);
+                SetStatus(TextView.Title, false);
             });
         }
 

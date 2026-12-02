@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timeTracker - zeiterfassung.py (Linux, Python 3 + GTK 3)            Version 2.6.0
+timeTracker - zeiterfassung.py (Linux, Python 3 + GTK 3)            Version 2.6.1
 
 Arbeitszeit- und Todo-Verwaltung als Tray-Anwendung. Gleiche Datendateien und Formate
 wie windows/zeiterfassung.ps1, damit beide Varianten parallel auf demselben
@@ -39,7 +39,7 @@ import sys
 import time
 import uuid
 
-VERSION = "2.6.0"
+VERSION = "2.6.1"
 
 # -----------------------------------------------------------------------------
 # Pfade
@@ -168,7 +168,11 @@ STRINGS = {
         "cs.home.title": "Startseite",
         "cs.home.desc": "Eingabetaste führt den Eintrag aus. Pfeil links öffnet das Hauptmenü. F1 nennt alle Tasten.",
         "cs.select.desc": "Eingabetaste oder Pfeil rechts wählt aus. Escape oder Pfeil links geht zurück.",
-        "cs.combo.desc": "Auswahlliste. Mit den Pfeiltasten auf und ab wählen.",
+        "cs.choice.desc": "Auswahl. Mit den Pfeiltasten auf und ab wählen, Tabulator geht zum nächsten Feld.",
+        "cs.columns.on": "{0}: angewählt", "cs.columns.off": "{0}: abgewählt",
+        "cs.columns.moved": "{0} verschoben, Position {1} von {2}",
+        "cs.columns.added": "{0} hinzugefügt, Position {1} von {2}", "cs.columns.removed": "{0} entfernt",
+        "cs.columns.resetDone": "Standardspalten wiederhergestellt",
         "cs.textarea.desc": "Mehrzeiliges Feld. Tabulator verlässt das Feld, Strg+Eingabe speichert.",
         "cs.textarea.desc2": "Mehrzeiliges Feld. Tabulator verlässt das Feld. Änderungen werden beim Schließen gespeichert.",
         "cs.todos.desc": "Eingabetaste öffnet das Todo. Escape geht zurück. F1 nennt alle Tasten.",
@@ -307,7 +311,11 @@ STRINGS = {
         "cs.home.title": "Home",
         "cs.home.desc": "Enter runs the item. Left arrow opens the main menu. F1 lists all keys.",
         "cs.select.desc": "Enter or right arrow selects. Escape or left arrow goes back.",
-        "cs.combo.desc": "Selection list. Use the up and down arrow keys to choose.",
+        "cs.choice.desc": "Selection. Use the up and down arrow keys to choose, Tab moves to the next field.",
+        "cs.columns.on": "{0}: checked", "cs.columns.off": "{0}: unchecked",
+        "cs.columns.moved": "{0} moved, position {1} of {2}",
+        "cs.columns.added": "{0} added, position {1} of {2}", "cs.columns.removed": "{0} removed",
+        "cs.columns.resetDone": "Default columns restored",
         "cs.textarea.desc": "Multi-line field. Tab leaves the field, Ctrl+Enter saves.",
         "cs.textarea.desc2": "Multi-line field. Tab leaves the field. Changes are saved when closing.",
         "cs.todos.desc": "Enter opens the todo. Escape goes back. F1 lists all keys.",
@@ -1369,7 +1377,8 @@ def entry_dialog(task_label):
     customs = [f for f in fields if is_custom(f)]
     now = dt.datetime.now()
     cur_mon = week_monday(now)
-    weeks = [cur_mon - dt.timedelta(weeks=i) for i in range(ENTRY_WEEKS_BACK + 1)]
+    # wie die Tage aufsteigend: nach unten wird es später; die aktuelle Woche steht ganz unten
+    weeks = [cur_mon - dt.timedelta(weeks=i) for i in range(ENTRY_WEEKS_BACK, -1, -1)]
     day_names = t("weekdays").split(",")
 
     d = Gtk.Dialog(title=t("entry.title", task_label))
@@ -1394,7 +1403,7 @@ def entry_dialog(task_label):
     c_week = add_row(t("entry.week"), Gtk.ComboBoxText())
     for m in weeks:
         c_week.append_text(week_label(m))
-    c_week.set_active(0)
+    c_week.set_active(len(weeks) - 1)
     c_day = add_row(t("entry.day"), Gtk.ComboBoxText())
 
     def fill_days(keep):
